@@ -207,7 +207,9 @@ Item {
   // Bang searches ("!g query", "!b", "!ddg", "!yt", "!arch", plus the
   // user's own in ~/.config/hexciri/search-bangs.json). A bang is a
   // command, not a question, so it is checked before the instant answers
-  // and Enter runs it instead of the selected row.
+  // and Enter runs it instead of the selected row. It opens in the
+  // default browser (xdg-open): a new tab if the browser is already
+  // running, a new window if not.
   property var userBangs: ({})
   readonly property var bang: (root.opened && !root.dmenuActive)
     ? Bangs.bang(root.filterText, root.userBangs) : null
@@ -215,7 +217,7 @@ Item {
   function openBang() {
     var b = root.bang
     if (!b) return
-    Util.execArgv(["hexciri-launch-browser", b.url])
+    Util.execArgv(["xdg-open", b.url])
     root.cancel()
   }
 

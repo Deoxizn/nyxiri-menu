@@ -81,6 +81,38 @@ providers in plugin-id order, first answer wins. See the upstream PR #21333
 docs for the full contract; the shell side lives in the Hexciri repo
 (`shell.answerProviderEntries`).
 
+## Plugin menu rows and declared providers
+
+Nyxiri also merges rows shipped by enabled plugins. A plugin declares a
+`menuEntries` entry point pointing at a JSONC file in the same format as the
+extension file, and the shell hands every menu plugin the list through
+`shell.menuEntrySources()`. If the running shell has no such function, Nyxiri
+simply adds no plugin rows and keeps working.
+
+Merge order is the shipped menu, then enabled plugin rows in plugin-id order,
+then your file at `~/.config/hexciri/extensions/hexciri-menu.jsonc`. Reuse a
+plugin row's id to retitle or replace it. A plugin cannot replace a shipped row
+or one an earlier plugin added; collisions are skipped and logged once. Plugin
+rows claim no aliases but stay searchable and routable by id.
+
+A menu file can declare a provider in place:
+
+```jsonc
+"personal.servers": {
+  "icon": "",
+  "label": "Servers",
+  "provider": {"command": "my-servers --list", "action": "hexciri-launch-terminal ssh", "volatile": true}
+}
+```
+
+The command prints `label<TAB>value<TAB>current` per row, and picking one runs
+the action with the value appended as one quoted argument. `icon` and
+`volatile` keep their usual meaning; a malformed definition is ignored.
+
+Plugin commands get both `$HEXCIRI_PLUGIN_DIR` and `$OMARCHY_PLUGIN_DIR`
+exported, quoted, when they name either one. One plugin's directory is never
+exported into another plugin's command.
+
 ## Hover submenus
 
 Submenus open when you rest the pointer on them for a moment. Turn it off in the Nyxiri bar settings window (Menu tab, **Hover opens submenus**).

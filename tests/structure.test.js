@@ -64,7 +64,67 @@ var GUARD_ID_PATTERN = /^[A-Za-z0-9._-]+$/
   const summonHexciri = `  var match = /^hexciri-shell shell summon ([A-Za-z0-9._-]+)(?: '([^']*)')?$/.exec(String(action || ""))\n`
   const summonUpstream = `  var match = /^omarchy-shell shell summon ([A-Za-z0-9._-]+)(?: '([^']*)')?$/.exec(String(action || ""))\n`
   assert.ok(model.includes(summonHexciri), "hexciri-shell summon regex missing from MenuModel.js")
-  const stripped = model.replace(patch, "").replace(guard, "").replace(filter, "").replace(summonHexciri, summonUpstream)
+  // Plugin menu rows + declared providers (upstream #22733) are a deliberate
+  // Nyxiri/Hexciri feature. Strip exactly that block before the drift check.
+  const providerNew = `    // A provider is a shell-defined name ("fonts"), or a row source declared
+    // in place (see normalizeProviderSpec), keyed by the entry's own id.
+    provider: typeof value.provider === "string" ? value.provider : (normalizeProviderSpec(value.provider) ? "@" + id : ""),
+    providerSpec: normalizeProviderSpec(value.provider),
+`
+  const providerOld = `    provider: value.provider || "",
+`
+  const mergeNew = `// pluginItems (from pluginMenuRows) sit between the two: a plugin adds to
+// the shipped menu, and the user's file can still change or replace its rows.
+function mergeMenuSources(defaultItems, userItems, rootLabel, pluginItems) {
+  var nextItems = ({})
+  var nextOrder = []
+  var sources = [defaultItems || [], pluginItems || [], userItems || []]
+
+  for (var s = 0; s < sources.length; s++) {
+    var src = sources[s]
+    for (var i = 0; i < src.length; i++) {
+      var entry = src[i]
+      if (!entry || !entry.id) continue
+      if (!nextItems[entry.id]) nextOrder.push(entry.id)
+      var prior = nextItems[entry.id] || {}
+      var merged = {}
+      for (var k in prior) merged[k] = prior[k]
+      for (var k2 in entry) {
+        // A user retitle of a plugin row keeps the plugin's provider unless the
+        // user declares one: normalized rows fill absent fields with defaults.
+        if (prior.plugin && (k2 === "provider" || k2 === "providerSpec") && !entry[k2]) continue
+        merged[k2] = entry[k2]
+      }
+      merged.id = entry.id
+`
+  const mergeOld = `function mergeMenuSources(defaultItems, userItems, rootLabel) {
+  var nextItems = ({})
+  var nextOrder = []
+  var sources = [defaultItems || [], userItems || []]
+
+  for (var s = 0; s < sources.length; s++) {
+    var src = sources[s]
+    for (var i = 0; i < src.length; i++) {
+      var entry = src[i]
+      if (!entry || !entry.id) continue
+      if (!nextItems[entry.id]) nextOrder.push(entry.id)
+      var prior = nextItems[entry.id] || {}
+      var merged = {}
+      for (var k in prior) merged[k] = prior[k]
+      for (var k2 in entry) merged[k2] = entry[k2]
+      merged.id = entry.id
+`
+  const exportsAdded = `    normalizeProviderSpec: normalizeProviderSpec,
+    withPluginDir: withPluginDir,
+    pluginMenuRows: pluginMenuRows,
+    routesOf: routesOf,
+`
+  const pluginStart = model.indexOf("// A provider declared")
+  const pluginEnd = model.indexOf("function parseMenuJsonc(raw)")
+  assert.ok(pluginStart >= 0 && pluginEnd > pluginStart, "plugin menu helper block missing from MenuModel.js")
+  let stripped = model.slice(0, pluginStart) + model.slice(pluginEnd)
+  stripped = stripped.replace(providerNew, providerOld).replace(mergeNew, mergeOld).replace(exportsAdded, "")
+  stripped = stripped.replace(patch, "").replace(guard, "").replace(filter, "").replace(summonHexciri, summonUpstream)
   assert.equal(stripped, read("upstream/MenuModel.js"))
 })
 

@@ -54,7 +54,7 @@ still opens the selected row. All answers are computed locally, no network.
 The engine is `Answers.js`, a port of upstream Omarchy PR #21333.
 
 Bang searches are checked before the answers. `!g query` searches Google,
-`!b` Brave, `!ddg` DuckDuckGo, `!yt` YouTube, `!arch` Arch Wiki, plus
+`!b` Brave, `!ddg` DuckDuckGo, `!yt` YouTube, `!arch` Arch Wiki, `!wh` Wallhaven, plus
 `!wiki`, `!gh`, `!aur`, `!man`, `!searxng`. The result opens in your
 default browser, a new tab if it is already open, a new window if not.
 Enter (or Tab) runs the bang and closes the menu. This replaces the

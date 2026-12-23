@@ -274,8 +274,8 @@ Item {
   // default browser (xdg-open): a new tab if the browser is already
   // running, a new window if not.
   property var userBangs: ({})
-  readonly property var bang: (root.opened && !root.dmenuActive)
-    ? Bangs.bang(root.filterText, root.userBangs) : null
+  // Bangs are handled by the dock's search now; the menu keeps none.
+  readonly property var bang: null
 
   function openBang() {
     var b = root.bang

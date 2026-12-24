@@ -6,7 +6,7 @@
 #
 # That clones a real checkout (so `omarchy plugin update` works) and
 # validates the manifest. Enabling it makes the shell resolve
-# `omarchy.menu` to this clone and disables the stock menu automatically.
+# `hexciri.menu` to this clone and disables the stock menu automatically.
 # Re-running install removes any existing install first, because
 # `plugin add` refuses when the id is already installed.
 #

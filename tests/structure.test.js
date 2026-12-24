@@ -119,11 +119,21 @@ function mergeMenuSources(defaultItems, userItems, rootLabel, pluginItems) {
     pluginMenuRows: pluginMenuRows,
     routesOf: routesOf,
 `
+  const cardWidthNew = `// \`configured\` is menu.width in shell.json and \`own\` the width a menu sets for
+// its long labels. The setting only widens: labels are written to fit 300.
+function cardWidth(configured, own) {
+  return Math.max(own || 300, typeof configured === "number" ? configured : 0)
+}
+
+`
+  const cardWidthExportNew = `    applyTranslations: applyTranslations,\n    cardWidth: cardWidth\n`
+  const cardWidthExportOld = `    applyTranslations: applyTranslations\n`
   const pluginStart = model.indexOf("// A provider declared")
   const pluginEnd = model.indexOf("function parseMenuJsonc(raw)")
   assert.ok(pluginStart >= 0 && pluginEnd > pluginStart, "plugin menu helper block missing from MenuModel.js")
   let stripped = model.slice(0, pluginStart) + model.slice(pluginEnd)
   stripped = stripped.replace(providerNew, providerOld).replace(mergeNew, mergeOld).replace(exportsAdded, "")
+  stripped = stripped.replace(cardWidthNew, "").replace(cardWidthExportNew, cardWidthExportOld)
   stripped = stripped.replace(patch, "").replace(guard, "").replace(filter, "").replace(summonHexciri, summonUpstream)
   assert.equal(stripped, read("upstream/MenuModel.js"))
 })
@@ -148,9 +158,27 @@ test("manifest is a menu clone with the Nyxiri id", () => {
   const manifest = JSON.parse(read("manifest.json"))
   assert.equal(manifest.id, "pizza.dirty.nyxiri-menu")
   assert.deepEqual(manifest.kinds, ["menu", "bar-widget"])
-  assert.equal(manifest.omarchy.clonedFrom, "omarchy.menu")
+  assert.equal(manifest.omarchy.clonedFrom, "hexciri.menu")
   assert.equal(manifest.entryPoints.menu, "Menu.qml")
   assert.equal(manifest.entryPoints.barWidget, "BarWidget.qml")
+})
+
+test("MenuModel.cardWidth widens from menu.width without shrinking wide menus", () => {
+  const MenuModel = require(path.join(root, "MenuModel.js"))
+  assert.equal(MenuModel.cardWidth(undefined, 300), 300)
+  assert.equal(MenuModel.cardWidth(420, 300), 420)
+  assert.equal(MenuModel.cardWidth(420, 520), 520)
+  assert.equal(MenuModel.cardWidth("420", 300), 300)
+  assert.equal(MenuModel.cardWidth(120, 300), 300)
+})
+
+test("the menu card follows shell.json menu.width live", () => {
+  const menu = read("Menu.qml")
+  assert.match(menu, /NYXIRI-BEGIN nyxiri-menu-width/)
+  assert.match(menu, /NYXIRI-END nyxiri-menu-width/)
+  assert.match(menu, /readonly property var menuConfig: shell && shell\.shellConfig && shell\.shellConfig\.menu/)
+  assert.match(menu, /shell && shell\.menuConfig \? shell\.menuConfig : \(\{\}\)/)
+  assert.match(menu, /MenuModel\.cardWidth\(root\.menuConfig\.width/)
 })
 
 test("the menu keeps the stock entry points and has no Nyxiri rows", () => {

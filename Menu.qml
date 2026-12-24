@@ -566,7 +566,13 @@ Item {
   property int dividerHeight: Style.space(17)
   property bool searchDivider: false
   property int layoutSerial: 0
-  property int cardWidth: Math.min(root.dmenuActive ? Style.space(root.dmenuWidth) : ((root.activeMenu === "trigger.capture.screenrecord" || root.activeMenu === "appearance.font" || root.activeMenu === "update.kernel") ? Style.space(520) : Style.space(300)), panel.width - Style.gapsOut * 2)
+  // NYXIRI-BEGIN nyxiri-menu-width
+  // menu.width in shell.json widens the card; the shell pushes menuConfig
+  // live on every config change, so edits apply without a restart.
+  readonly property var menuConfig: shell && shell.shellConfig && shell.shellConfig.menu
+    ? shell.shellConfig.menu : (shell && shell.menuConfig ? shell.menuConfig : ({}))
+  property int cardWidth: Math.min(Style.space(root.dmenuActive ? root.dmenuWidth : MenuModel.cardWidth(root.menuConfig.width, (root.activeMenu === "trigger.capture.screenrecord" || root.activeMenu === "appearance.font" || root.activeMenu === "update.kernel") ? 520 : 300)), panel.width - Style.gapsOut * 2)
+  // NYXIRI-END nyxiri-menu-width
   property int visibleRowsHeight: root.dmenuActive ? dmenuRowListHeight(layoutSerial, displayModel.count, filterText) : rowListHeight(layoutSerial, displayModel.count, filterText, searchDivider)
   property int cardHeight: root.dmenuActive
     ? Math.min(contentMargin * 2 + headerHeight + (mode === "input" ? 0 : contentSpacing + visibleRowsHeight), panel.height - Style.gapsOut * 2)

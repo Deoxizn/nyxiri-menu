@@ -803,6 +803,12 @@ function applyTranslations(items, catalog) {
   return out
 }
 
+// `configured` is menu.width in shell.json and `own` the width a menu sets for
+// its long labels. The setting only widens: labels are written to fit 300.
+function cardWidth(configured, own) {
+  return Math.max(own || 300, typeof configured === "number" ? configured : 0)
+}
+
 if (typeof module !== "undefined") {
   module.exports = {
     summonAction: summonAction,
@@ -842,6 +848,7 @@ if (typeof module !== "undefined") {
     dmenuSelections: dmenuSelections,
     toggleDmenuSelection: toggleDmenuSelection,
     displayRow: displayRow,
-    applyTranslations: applyTranslations
+    applyTranslations: applyTranslations,
+    cardWidth: cardWidth
   }
 }
